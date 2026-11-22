@@ -41,4 +41,5 @@ public:
 	void resize(int width, int height);
 	void attach(CameraObserver* observer);
 	void detach(CameraObserver* observer);
+	glm::vec3 getDirection() const;
 };

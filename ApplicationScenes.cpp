@@ -7,6 +7,7 @@
 
 #include <glm/gtc/constants.hpp>
 #include <random>
+#include <string>
 
 void Application::createScenes()
 {
@@ -49,7 +50,16 @@ void Application::createTransformationScene()
 
 void Application::createForest(Scene* scene, ShaderProgram* shader)
 {
+    Material matte;
+    matte.specular = glm::vec3(0.02f);
+    matte.shininess = 8.0f;
+
+    Material leaves;
+    leaves.specular = glm::vec3(0.15f);
+    leaves.shininess = 32.0f;
+
     auto ground = std::make_shared<DrawableObject>(groundModel, shader);
+    ground->setMaterial(matte);
     ground->setColor(glm::vec3(0.1f, 0.3f, 0.1f));
     ground->setTransformation(std::make_shared<Scale>(30.0f, 1.0f, 30.0f));
     scene->addObject(ground);
@@ -63,6 +73,7 @@ void Application::createForest(Scene* scene, ShaderProgram* shader)
     for (int i = 0; i < 74; i++)
     {
         auto tree = std::make_shared<DrawableObject>(treeModel, shader);
+        tree->setMaterial(matte);
         auto transformation = std::make_shared<CompositeTransformation>();
         float x = treePosition(generator);
         float z = treePosition(generator);
@@ -81,6 +92,7 @@ void Application::createForest(Scene* scene, ShaderProgram* shader)
     for (int i = 0; i < 15; i++)
     {
         auto bush = std::make_shared<DrawableObject>(bushModel, shader);
+        bush->setMaterial(leaves);
         auto transformation = std::make_shared<CompositeTransformation>();
         float scale = bushScale(generator);
         transformation->addTransformation(std::make_shared<Translation>(bushPosition(generator), 0.0f, bushPosition(generator)));
@@ -90,33 +102,6 @@ void Application::createForest(Scene* scene, ShaderProgram* shader)
         bush->setColor(glm::vec3(0.16f, 0.48f, 0.08f));
         scene->addObject(bush);
     }
-}
-
-void Application::createNightForestScene()
-{
-    createForest(scene6, phongShader);
-    Light fireflyLight;
-    fireflyLight.position = glm::vec3(0.0f, 2.0f, 18.0f);
-    fireflyLight.color = glm::vec3(5.0f, 4.9f, 4.7f);
-    fireflyLight.constant = 1.0f;
-    fireflyLight.linear = 0.7f;
-    fireflyLight.quadratic = 1.8f;
-    scene6->setLight(fireflyLight);
-
-    auto firefly = std::make_shared<DrawableObject>(sphereModel, ambientShader);
-    auto transformation = std::make_shared<CompositeTransformation>();
-
-    transformation->addTransformation(std::make_shared<Translation>(
-        fireflyLight.position.x,
-        fireflyLight.position.y,
-        fireflyLight.position.z));
-
-    transformation->addTransformation(
-        std::make_shared<Scale>(0.08f, 0.08f, 0.08f));
-
-    firefly->setTransformation(transformation);
-    firefly->setColor(glm::vec3(1.0f, 0.98f, 0.94f));
-    scene6->addObject(firefly);
 }
 
 void Application::createForestScene()
@@ -215,20 +200,24 @@ void Application::createSolarScene()
 
 void Application::createLightingScene()
 {
-    multiPhongShader->use();
-    multiPhongShader->setUniform("numberOfLights", 3);
+    Light directional;
+    directional.type = LightType::Directional;
+    directional.direction = glm::vec3(0.0f, -1.0f, -1.0f);
+    directional.color = glm::vec3(1.0f);
+    scene5->addLight(directional);
 
-    multiPhongShader->setUniform("lights[0].position", glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
-    multiPhongShader->setUniform("lights[0].diffuse", glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
-    multiPhongShader->setUniform("lights[0].specular", glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
+    Light point;
+    point.type = LightType::Point;
+    point.position = glm::vec3(3.0f, 0.0f, -3.0f);
+    point.color = glm::vec3(1.0f, 0.0f, 0.0f);
+    scene5->addLight(point);
 
-    multiPhongShader->setUniform("lights[1].position", glm::vec4(3.0f, 0.0f, -3.0f, 1.0f));
-    multiPhongShader->setUniform("lights[1].diffuse", glm::vec4(1.0f, 0.0f, 0.0f, 1.0f));
-    multiPhongShader->setUniform("lights[1].specular", glm::vec4(1.0f, 0.0f, 0.0f, 1.0f));
-
-    multiPhongShader->setUniform("lights[2].position", glm::vec4(0.0f, 3.0f, -3.0f, 1.0f));
-    multiPhongShader->setUniform("lights[2].diffuse", glm::vec4(0.0f, 1.0f, 0.0f, 1.0f));
-    multiPhongShader->setUniform("lights[2].specular", glm::vec4(0.0f, 1.0f, 0.0f, 1.0f));
+    Light spot;
+    spot.type = LightType::Spot;
+    spot.position = glm::vec3(0.0f, 3.0f, -3.0f);
+    spot.direction = glm::vec3(0.0f, -1.0f, 0.0f);
+    spot.color = glm::vec3(0.0f, 1.0f, 0.0f);
+    scene5->addLight(spot);
 
     glm::vec3 positions[] = {
         glm::vec3(-1.1f, 0.0f, -3.0f),
@@ -247,6 +236,11 @@ void Application::createLightingScene()
         sphere->setColor(glm::vec3(0.385f, 0.647f, 0.812f));
         scene5->addObject(sphere);
     }
+
+    Light flashlight;
+    flashlight.type = LightType::Spot;
+    flashlight.color = glm::vec3(1.0f);
+    scene5->addLight(flashlight);
 }
 
 void Application::addClassroomObject(Model* model, std::shared_ptr<Texture> texture,
@@ -261,6 +255,62 @@ void Application::addClassroomObject(Model* model, std::shared_ptr<Texture> text
     transformation->addTransformation(std::make_shared<Scale>(scale, scale, scale));
     object->setTransformation(transformation);
     scene7->addObject(object);
+}
+
+void Application::createNightForestScene()
+{
+    createForest(scene6, multiPhongShader);
+
+    Light moonlight;
+    moonlight.type = LightType::Directional;
+    moonlight.direction = glm::vec3(-0.5f, -1.0f, -0.3f);
+    moonlight.color = glm::vec3(0.1f, 0.1f, 0.1f);
+    scene6->addLight(moonlight);
+
+    Light flashlight;
+    flashlight.type = LightType::Spot;
+    flashlight.color = glm::vec3(1.0f);
+    scene6->addLight(flashlight);
+
+    std::mt19937 generator(std::random_device{}());
+    std::uniform_real_distribution<float> randomX(-8.0f, 8.0f);
+    std::uniform_real_distribution<float> randomY(1.0f, 3.0f);
+    std::uniform_real_distribution<float> randomZ(3.0f, 18.0f);
+
+    for (int i = 0; i < 8; i++)
+    {
+        Light light;
+        light.position = glm::vec3(
+            randomX(generator),
+            randomY(generator),
+            randomZ(generator)
+        );
+        light.color = glm::vec3(3.0f, 4.0f, 0.7f);
+        light.linear = 0.7f;
+        light.quadratic = 1.8f;
+        scene6->addLight(light);
+
+        auto translation = std::make_shared<Translation>(
+            light.position.x, light.position.y, light.position.z
+        );
+
+        auto transformation =
+            std::make_shared<CompositeTransformation>();
+        transformation->addTransformation(translation);
+        transformation->addTransformation(
+            std::make_shared<Scale>(0.08f, 0.08f, 0.08f)
+        );
+
+        auto object =
+            std::make_shared<DrawableObject>(sphereModel, ambientShader);
+        object->setTransformation(transformation);
+        object->setColor(glm::vec3(0.8f, 1.0f, 0.2f));
+        scene6->addObject(object);
+
+        fireflies.push_back({
+            i + 2, light.position, light.position, translation
+            });
+    }
 }
 
 void Application::createClassroomScene()
@@ -292,5 +342,41 @@ void Application::createClassroomScene()
             addClassroomObject(monitorModel, nullptr, glm::vec3(x - 0.15f, 0.67f, z - 0.4f), 90.0f, 1.0f, ambientShader);
             addClassroomObject(monitorModel, nullptr, glm::vec3(x - 0.15f, 0.67f, z + 0.4f), 90.0f, 1.0f, ambientShader);
         }
+    }
+}
+
+void Application::updateFireflies(float deltaTime)
+{
+    static std::mt19937 generator(std::random_device{}());
+    std::uniform_real_distribution<float> randomX(-8.0f, 8.0f);
+    std::uniform_real_distribution<float> randomY(1.0f, 3.0f);
+    std::uniform_real_distribution<float> randomZ(3.0f, 18.0f);
+
+    for (FireflyState& firefly : fireflies)
+    {
+        glm::vec3 offset = firefly.targetPosition - firefly.position;
+        float distance = glm::length(offset);
+
+        if (distance < 0.05f)
+        {
+            firefly.targetPosition = glm::vec3(
+                randomX(generator),
+                randomY(generator),
+                randomZ(generator)
+            );
+            continue;
+        }
+
+        float step = glm::min(0.6f * deltaTime, distance);
+        firefly.position += (offset / distance) * step;
+
+        scene6->getLight(firefly.lightIndex).position =
+            firefly.position;
+
+        firefly.translation->setTranslation(
+            firefly.position.x,
+            firefly.position.y,
+            firefly.position.z
+        );
     }
 }

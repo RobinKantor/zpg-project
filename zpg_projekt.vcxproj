@@ -118,6 +118,7 @@
     <None Include="Shaders\ambient.frag" />
     <None Include="Shaders\lambert.frag" />
     <None Include="Shaders\phong.frag" />
+    <None Include="Shaders\multiPhong.frag" />
     <None Include="Shaders\blinn.frag" />
     <None Include="Models\Source\B737_nologo.glb" />
     <None Include="Models\Source\AMVLab_License.txt" />

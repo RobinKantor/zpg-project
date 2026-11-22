@@ -72,6 +72,7 @@ Application::~Application()
     delete blinnShader;
     delete textureShader;
     delete skyboxShader;
+    delete multiPhongShader;
 
     if (window)
         glfwDestroyWindow(window);
@@ -192,6 +193,16 @@ void Application::keyCallback(GLFWwindow* window, int key, int scancode, int act
         app->clickMode = ClickMode::Move;
         app->hasMoveStart = false;
         printf("ClickMode zmenen na pohybovani.\n");
+    }
+    else if (key == GLFW_KEY_F)
+    {
+        app->flashlightEnabled = !app->flashlightEnabled;
+    }
+    else if (key == GLFW_KEY_G)
+    {
+        app->spotFalloff = (app->spotFalloff + 1) % 3;
+        printf("Okraj reflektoru: %d (0=ostry, 1=linearni, 2=hladky)\n",
+            app->spotFalloff);
     }
 }
 
@@ -434,6 +445,23 @@ void Application::run()
         float deltaTime = glm::min(static_cast<float>(now - previousTime), 0.05f);
         previousTime = now;
         processInput(deltaTime);
+
+        multiPhongShader->setUniform("spotFalloff", spotFalloff);
+
+        if (activeSceneNumber == 6)
+            updateFireflies(deltaTime);
+
+        if (activeSceneNumber == 5 || activeSceneNumber == 6)
+        {
+            int index = activeSceneNumber == 5 ? 3 : 1;
+            Light& flashlight = activeScene->getLight(index);
+
+            flashlight.position = camera.getPosition();
+            flashlight.direction = camera.getDirection();
+            flashlight.color = flashlightEnabled
+                ? glm::vec3(1.0f)
+                : glm::vec3(0.0f);
+        }
 
         loginTranslation->setTranslation(moveX, moveY, moveZ);
         loginRotationX->setAngle(rotationX);

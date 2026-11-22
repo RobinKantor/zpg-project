@@ -41,11 +41,21 @@ void Scene::draw()
     for (const auto& object : objects)
     {
         glStencilFunc(GL_ALWAYS, object->getID(), 0xFF);
-        object->draw(light);
+        object->draw(light, lights);
     }
 }
 
 void Scene::setSkybox(std::shared_ptr<Skybox> skybox)
 {
     this->skybox = skybox;
+}
+
+void Scene::addLight(const Light& light)
+{
+    lights.push_back(light);
+}
+
+Light& Scene::getLight(int index)
+{
+    return lights.at(index);
 }

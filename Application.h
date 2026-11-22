@@ -9,6 +9,7 @@
 #include <GLFW/glfw3.h>
 
 #include <memory>
+#include <vector>
 
 #include "Camera.h"
 #include "ShaderProgram.h"
@@ -21,6 +22,14 @@
 
 
 enum class ClickMode { Pick, Insert, Move };
+
+struct FireflyState
+{
+    int lightIndex;
+    glm::vec3 position;
+    glm::vec3 targetPosition;
+    std::shared_ptr<Translation> translation;
+};
 
 class Application
 {
@@ -102,6 +111,10 @@ private:
     int movingObjectID = 0;
     double moveStartTime = 0.0;
 
+    bool flashlightEnabled = true;
+    std::vector<FireflyState> fireflies;
+    int spotFalloff = 2;
+
     void setScene(int number);
     void createTransformationScene();
     void createForestScene();
@@ -123,6 +136,7 @@ private:
     static void scrollCallback(GLFWwindow* window, double xOffset, double yOffset);
     void readPick();
     ClickMode clickMode = ClickMode::Pick;
+    void updateFireflies(float deltaTime);
 
 public:
     ~Application();

@@ -154,6 +154,9 @@
     <None Include="Shaders\phong.frag">
       <Filter>Shadery</Filter>
     </None>
+    <None Include="Shaders\multiPhong.frag">
+      <Filter>Shadery</Filter>
+    </None>
     <None Include="Shaders\blinn.frag">
       <Filter>Shadery</Filter>
     </None>

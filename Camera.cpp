@@ -112,3 +112,8 @@ void Camera::notify()
     for (CameraObserver* observer : observers)
         observer->updateCamera(*this);
 }
+
+glm::vec3 Camera::getDirection() const
+{
+    return glm::normalize(target);
+}

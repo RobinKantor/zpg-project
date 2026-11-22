@@ -1,0 +1,3 @@
+1. Splněno - Objektům jsem přiřadil ID a po kliknutí zjišťuju jejich ID ze stencil bufferu.
+2. Splněno - Přes unProject spočítám, kam jsem kliknul, a na to místo můžu zasadit strom.
+3. Splněno - V lese se koule pohybuje mezi dvěma vybranými body a kliknutím ji můžu smazat. Režimy přepínám klávesami P, I a M.

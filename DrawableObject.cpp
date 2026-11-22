@@ -21,9 +21,14 @@ void DrawableObject::setTransformation(
     this->transformation = transformation;
 }
 
-void DrawableObject::draw(const Light& light)
+void DrawableObject::draw(
+    const Light& light,
+    const std::vector<Light>& lights)
 {
     shaderProgram->setLight(light);
+
+    if (!lights.empty())
+        shaderProgram->setLights(lights);
 
     glm::mat4 modelMatrix = glm::mat4(1.0f);
 

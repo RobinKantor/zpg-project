@@ -38,7 +38,7 @@ public:
 
     int getID() const { return id; }
     void setID(int value) { id = value; }
-    void draw(const Light& light);
+    void draw(const Light& light, const std::vector<Light>& lights);
     void setColor(const glm::vec3& color);
     void setColorMode(int mode);
     void setMaterial(const Material& material);
