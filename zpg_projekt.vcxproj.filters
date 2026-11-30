@@ -19,6 +19,12 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="BezierTransformation.cpp">
+      <Filter>Zdrojové soubory</Filter>
+    </ClCompile>
+    <ClCompile Include="ApplicationBezier.cpp">
+      <Filter>Zdrojové soubory</Filter>
+    </ClCompile>
     <ClCompile Include="Application.cpp">
       <Filter>Zdrojové soubory</Filter>
     </ClCompile>
@@ -55,6 +61,9 @@
     <ClCompile Include="Translation.cpp">
       <Filter>Zdrojové soubory</Filter>
     </ClCompile>
+    <ClInclude Include="BezierTransformation.h">
+      <Filter>Hlavičkové soubory</Filter>
+    </ClInclude>
     <ClInclude Include="Application.h">
       <Filter>Hlavičkové soubory</Filter>
     </ClInclude>
@@ -130,6 +139,9 @@
     <ClInclude Include="Models\tree.h">
       <Filter>Modely</Filter>
     </ClInclude>
+    <None Include="Shaders\instanced.vert">
+      <Filter>Shadery</Filter>
+    </None>
     <None Include="Shaders\basic.vert">
       <Filter>Shadery</Filter>
     </None>

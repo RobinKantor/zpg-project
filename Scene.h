@@ -29,6 +29,7 @@ public:
     void setSkybox(std::shared_ptr<Skybox> skybox);
     void addLight(const Light& light);
     Light& getLight(int index);
+    const std::vector<Light>& getLights() const;
 
     void draw();
 };

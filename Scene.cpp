@@ -41,7 +41,7 @@ void Scene::draw()
     for (const auto& object : objects)
     {
         glStencilFunc(GL_ALWAYS, object->getID(), 0xFF);
-        object->draw(light, lights);
+        object->draw(light);
     }
 }
 
@@ -58,4 +58,9 @@ void Scene::addLight(const Light& light)
 Light& Scene::getLight(int index)
 {
     return lights.at(index);
+}
+
+const std::vector<Light>& Scene::getLights() const
+{
+    return lights;
 }

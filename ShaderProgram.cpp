@@ -66,28 +66,12 @@ ShaderProgram::ShaderProgram(const char* vertexFile, const char* fragmentFile, C
         std::exit(EXIT_FAILURE);
     }
 
-    GLuint block = glGetUniformBlockIndex(shaderProgram, "LightBuffer");
-
-    if (block != GL_INVALID_INDEX)
-    {
-        glUniformBlockBinding(shaderProgram, block, 0);
-
-        glGenBuffers(1, &lightBuffer);
-        glBindBuffer(GL_UNIFORM_BUFFER, lightBuffer);
-        glBufferData(GL_UNIFORM_BUFFER,
-            sizeof(GPULight) * MAX_LIGHTS, nullptr, GL_DYNAMIC_DRAW);
-        glBindBuffer(GL_UNIFORM_BUFFER, 0);
-    }
-
     camera->attach(this);
 }
 
 ShaderProgram::~ShaderProgram()
 {
     camera->detach(this);
-
-    if (lightBuffer != 0)
-        glDeleteBuffers(1, &lightBuffer);
 
     glDeleteProgram(shaderProgram);
 }
@@ -156,41 +140,22 @@ void ShaderProgram::setLight(const Light& light)
 
 void ShaderProgram::setLights(const std::vector<Light>& lights)
 {
-    if (lightBuffer == 0)
-        return;
-
-    int count = static_cast<int>(lights.size());
-    if (count > MAX_LIGHTS)
-        count = MAX_LIGHTS;
-
-    GPULight data[MAX_LIGHTS]{};
+    int count = glm::min(static_cast<int>(lights.size()), MAX_LIGHTS);
+    setUniform("numberOfLights", count);
 
     for (int i = 0; i < count; i++)
     {
         const Light& light = lights[i];
+        std::string name = "lights[" + std::to_string(i) + "].";
 
-        data[i].position = glm::vec4(light.position, 1.0f);
-        data[i].diffuse = glm::vec4(light.color, 1.0f);
-        data[i].specular = glm::vec4(light.color, 1.0f);
-
-        data[i].directionType = glm::vec4(
-            light.direction,
-            static_cast<float>(light.type)
-        );
-
-        data[i].attenuation = glm::vec4(
-            light.constant, light.linear, light.quadratic, 0.0f
-        );
-
-        data[i].cutoff = glm::vec4(
-            light.innerCutoff, light.outerCutoff, 0.0f, 0.0f
-        );
+        setUniform((name + "type").c_str(), static_cast<int>(light.type));
+        setUniform((name + "position").c_str(), light.position);
+        setUniform((name + "direction").c_str(), light.direction);
+        setUniform((name + "color").c_str(), light.color);
+        setUniform((name + "constant").c_str(), light.constant);
+        setUniform((name + "linear").c_str(), light.linear);
+        setUniform((name + "quadratic").c_str(), light.quadratic);
+        setUniform((name + "innerCutoff").c_str(), light.innerCutoff);
+        setUniform((name + "outerCutoff").c_str(), light.outerCutoff);
     }
-
-    glBindBuffer(GL_UNIFORM_BUFFER, lightBuffer);
-    glBufferSubData(GL_UNIFORM_BUFFER, 0, sizeof(data), data);
-    glBindBufferBase(GL_UNIFORM_BUFFER, 0, lightBuffer);
-    glBindBuffer(GL_UNIFORM_BUFFER, 0);
-
-    setUniform("numberOfLights", count);
 }

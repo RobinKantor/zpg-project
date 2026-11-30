@@ -55,6 +55,8 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="BezierTransformation.cpp" />
+    <ClCompile Include="ApplicationBezier.cpp" />
     <ClCompile Include="Application.cpp" />
     <ClCompile Include="ApplicationScenes.cpp" />
     <ClCompile Include="Camera.cpp" />
@@ -71,6 +73,7 @@
     <ClCompile Include="Skybox.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="BezierTransformation.h" />
     <ClInclude Include="Application.h" />
     <ClInclude Include="Camera.h" />
     <ClInclude Include="CameraObserver.h" />
@@ -110,6 +113,7 @@
     <ClInclude Include="Models\tree.h" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="Shaders\instanced.vert" />
     <None Include="Shaders\basic.vert" />
     <None Include="Shaders\basic.frag" />
     <None Include="Shaders\basic2.frag" />

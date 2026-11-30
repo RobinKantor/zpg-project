@@ -13,24 +13,12 @@
 #include <vector>
 
 
-struct alignas(16) GPULight
-{
-	glm::vec4 position;
-	glm::vec4 diffuse;
-	glm::vec4 specular;
-
-	glm::vec4 directionType; // xyz = smìr, w = typ
-	glm::vec4 attenuation;   // x = constant, y = linear, z = quadratic
-	glm::vec4 cutoff;        // x = innerCutoff, y = outerCutoff
-};
-
 class Camera;
 class ShaderProgram : public CameraObserver {
 private:
 	GLuint shaderProgram;
 	Camera* camera;
 	static const int MAX_LIGHTS = 16;
-	GLuint lightBuffer = 0;
 
 	GLuint createShaderFromFile(
 		GLenum shaderType,

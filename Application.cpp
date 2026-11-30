@@ -73,6 +73,7 @@ Application::~Application()
     delete textureShader;
     delete skyboxShader;
     delete multiPhongShader;
+    delete instancedShader;
 
     if (window)
         glfwDestroyWindow(window);
@@ -127,6 +128,7 @@ void Application::createShaders()
     textureShader = new ShaderProgram("Shaders/texture.vert", "Shaders/texture.frag", &camera);
     skyboxShader = new ShaderProgram("Shaders/skybox.vert", "Shaders/skybox.frag", &camera);
     multiPhongShader = new ShaderProgram("Shaders/light.vert", "Shaders/multiPhong.frag", &camera);
+    instancedShader = new ShaderProgram("Shaders/instanced.vert", "Shaders/phong.frag", &camera);
 }
 
 void Application::createModels()
@@ -166,14 +168,19 @@ void Application::framebufferCallback(GLFWwindow* window, int width, int height)
 
 void Application::keyCallback(GLFWwindow* window, int key, int scancode, int action, int mods)
 {
-    if (action != GLFW_PRESS)
+    auto app = static_cast<Application*>(glfwGetWindowUserPointer(window));
+    bool inDayForest = app->activeSceneNumber == 6;
+    bool pointMoveKey = key >= GLFW_KEY_RIGHT && key <= GLFW_KEY_PAGE_DOWN;
+    bool repeatPointMove = action == GLFW_REPEAT && inDayForest && pointMoveKey;
+    if (action != GLFW_PRESS && !repeatPointMove)
         return;
 
-    auto app = static_cast<Application*>(glfwGetWindowUserPointer(window));
     if (key >= GLFW_KEY_1 && key <= GLFW_KEY_7)
         app->setScene(key - GLFW_KEY_1 + 1);
     else if (key == GLFW_KEY_ESCAPE)
         glfwSetWindowShouldClose(window, GLFW_TRUE);
+    else if (inDayForest && (key == GLFW_KEY_B || key == GLFW_KEY_TAB || pointMoveKey))
+        app->bezierKey(key);
     else if (key == GLFW_KEY_R && app->activeSceneNumber == 3)
     {
         app->moveX = app->moveY = app->moveZ = 0.0f;
@@ -194,11 +201,11 @@ void Application::keyCallback(GLFWwindow* window, int key, int scancode, int act
         app->hasMoveStart = false;
         printf("ClickMode zmenen na pohybovani.\n");
     }
-    else if (key == GLFW_KEY_F)
+    else if (key == GLFW_KEY_F && app->activeSceneNumber == 2)
     {
         app->flashlightEnabled = !app->flashlightEnabled;
     }
-    else if (key == GLFW_KEY_G)
+    else if (key == GLFW_KEY_G && app->activeSceneNumber == 2)
     {
         app->spotFalloff = (app->spotFalloff + 1) % 3;
         printf("Okraj reflektoru: %d (0=ostry, 1=linearni, 2=hladky)\n",
@@ -216,16 +223,27 @@ void Application::setScene(int number)
     camera.setFieldOfView(60.0f);
     resetCamera();
 
+    if (number == 6)
+    {
+        glClearColor(0.42f, 0.60f, 0.73f, 1.0f);
+        std::printf("Scena 6: B = kubika/spline, Tab = dalsi bod, sipky = X/Z, Page Up/Down = Y.\n");
+        std::printf("Mys: I = vlozit strom, M = zadat pohyb koule, P = vybirat.\n");
+    }
+    else
+        glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+
+    if (number == 5)
+        std::printf("Scena 5: nahore Ambient a Lambert, dole Phong a Blinn-Phong.\n");
 }
 
 void Application::resetCamera()
 {
-    if (activeSceneNumber == 2 || activeSceneNumber == 6)
+    if (activeSceneNumber == 6)
+        camera.setPose(glm::vec3(0.0f, 18.0f, 43.0f), 1.9f, -glm::half_pi<float>());
+    else if (activeSceneNumber == 2)
         camera.setPose(glm::vec3(0.0f, 1.7f, 23.0f), glm::half_pi<float>(), -glm::half_pi<float>());
     else if (activeSceneNumber == 4)
         camera.setPose(glm::vec3(0.0f, 0.0f, 6.5f), glm::half_pi<float>(), -glm::half_pi<float>());
-    else if (activeSceneNumber == 5)
-        camera.setPose(glm::vec3(0.0f, 0.0f, 6.0f), glm::half_pi<float>(), -glm::half_pi<float>());
     else if (activeSceneNumber == 7)
         camera.setPose(glm::vec3(2.8f, 1.6f, 4.0f), glm::half_pi<float>(), glm::pi<float>());
     else
@@ -286,7 +304,7 @@ void Application::processInput(float deltaTime)
         if (glm::length(movement) > 0.0f)
         {
             movement = glm::normalize(movement);
-            float speed = activeSceneNumber == 2 ? 4.0f : 1.5f;
+            float speed = activeSceneNumber == 6 ? 8.0f : 3.0f;
             camera.move(movement.y * speed * deltaTime, movement.x * speed * deltaTime);
         }
     }
@@ -320,7 +338,7 @@ void Application::readPick()
     glReadPixels(x, y, 1, 1, GL_STENCIL_INDEX, GL_UNSIGNED_INT, &id);
     std::printf("ID objektu: %u\n", id);
 
-    if (activeScene == scene2 && clickMode == ClickMode::Pick &&
+    if (activeScene == scene6 && clickMode == ClickMode::Pick &&
         movingObjectID != 0 && id == static_cast<GLuint>(movingObjectID))
     {
         activeScene->removeObject(movingObjectID);
@@ -347,16 +365,17 @@ void Application::readPick()
 
     std::printf("Pozice ve svete: (%.2f, %.2f, %.2f)\n", worldPoint.x, worldPoint.y, worldPoint.z);
 
-    if (activeScene == scene2 && clickMode == ClickMode::Insert)
+    if (activeScene == scene6 && clickMode == ClickMode::Insert)
     {
-        auto tree = std::make_shared<DrawableObject>(treeModel, shader1);
+        auto tree = std::make_shared<DrawableObject>(treeModel, phongShader);
         tree->setColorMode(2);
+        tree->setMaterial(dayForestMaterial);
         tree->setTransformation(std::make_shared<Translation>(
             worldPoint.x, worldPoint.y, worldPoint.z));
         activeScene->addObject(tree);
     }
 
-    if (activeScene == scene2 && clickMode == ClickMode::Move && !movingTranslation)
+    if (activeScene == scene6 && clickMode == ClickMode::Move && !movingTranslation)
     {
         worldPoint.y += 0.5f;
 
@@ -374,8 +393,9 @@ void Application::readPick()
         movingTranslation = std::make_shared<Translation>(
             moveStart.x, moveStart.y, moveStart.z);
 
-        auto ball = std::make_shared<DrawableObject>(sphereModel, ambientShader);
+        auto ball = std::make_shared<DrawableObject>(sphereModel, phongShader);
         ball->setColor(glm::vec3(0.2f, 0.6f, 1.0f));
+        ball->setMaterial(dayForestMaterial);
         ball->setTransformation(movingTranslation);
         activeScene->addObject(ball);
         movingObjectID = ball->getID();
@@ -446,21 +466,25 @@ void Application::run()
         previousTime = now;
         processInput(deltaTime);
 
-        multiPhongShader->setUniform("spotFalloff", spotFalloff);
-
         if (activeSceneNumber == 6)
-            updateFireflies(deltaTime);
-
-        if (activeSceneNumber == 5 || activeSceneNumber == 6)
         {
-            int index = activeSceneNumber == 5 ? 3 : 1;
-            Light& flashlight = activeScene->getLight(index);
+            bezierMovement->update(deltaTime);
+            updateClock();
+        }
+
+        if (activeSceneNumber == 2)
+        {
+            updateFireflies(deltaTime);
+            Light& flashlight = activeScene->getLight(1);
 
             flashlight.position = camera.getPosition();
             flashlight.direction = camera.getDirection();
             flashlight.color = flashlightEnabled
                 ? glm::vec3(1.0f)
                 : glm::vec3(0.0f);
+
+            multiPhongShader->setUniform("spotFalloff", spotFalloff);
+            multiPhongShader->setLights(activeScene->getLights());
         }
 
         loginTranslation->setTranslation(moveX, moveY, moveZ);
@@ -477,9 +501,6 @@ void Application::run()
         moonSelfRotation->setAngle(time * 1.5f);
         airplaneOrbitRotation->setAngle(time * 0.25f);
         airplaneSelfRotation->setAngle(time);
-
-        if (activeSceneNumber == 2)
-            updateClock();
 
         if (movingTranslation)
         {

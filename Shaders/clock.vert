@@ -1,3 +1,8 @@
+/**
+ * @author Robin Kantor
+ * @login KAN0310
+ */
+
 #version 330 core
 
 layout (location = 0) in vec3 position;
@@ -5,7 +10,6 @@ layout (location = 1) in vec3 color;
 layout (location = 2) in vec3 normal;
 
 out vec3 vertexColor;
-out float vertexShade;
 
 uniform mat4 modelMatrix = mat4(1.0);
 uniform mat4 viewMatrix = mat4(1.0);
@@ -25,9 +29,12 @@ void main()
 
     float c = cos(angle);
     float s = sin(angle);
-    mat3 rotation = mat3(c, s, 0.0, -s, c, 0.0, 0.0, 0.0, 1.0);
+    mat3 rotation = mat3(
+        c, s, 0.0, 
+        -s, c, 0.0, 
+        0.0, 0.0, 1.0
+    );
 
-    vertexShade = 1.0;
     vertexColor = color;
     if (color == vec3(1.0, 1.0, 0.0))
         vertexColor = vec3(5.0, 195.0, 222.0) / 255.0;

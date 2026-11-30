@@ -14,11 +14,13 @@
 #include "Camera.h"
 #include "ShaderProgram.h"
 #include "Model.h"
+#include "Material.h"
 #include "Scene.h"
 #include "CompositeTransformation.h"
 #include "Translation.h"
 #include "Rotation.h"
 #include "Scale.h"
+#include "BezierTransformation.h"
 
 
 enum class ClickMode { Pick, Insert, Move };
@@ -47,6 +49,7 @@ private:
     ShaderProgram* textureShader = nullptr;
     ShaderProgram* skyboxShader = nullptr;
     ShaderProgram* multiPhongShader = nullptr;
+    ShaderProgram* instancedShader = nullptr;
 
     Model* model1 = nullptr;
     Model* sphereModel = nullptr;
@@ -115,6 +118,12 @@ private:
     std::vector<FireflyState> fireflies;
     int spotFalloff = 2;
 
+    std::shared_ptr<BezierTransformation> bezierMovement;
+    std::vector<std::shared_ptr<DrawableObject>> controlPoints;
+    std::vector<std::shared_ptr<Translation>> controlTranslations;
+    int selectedControlPoint = 0;
+    bool bezierSpline = true;
+
     void setScene(int number);
     void createTransformationScene();
     void createForestScene();
@@ -124,6 +133,10 @@ private:
     void createNightForestScene();
     void createLightingScene();
     void createClassroomScene();
+    void addForestVegetation();
+    void addBezierFlight();
+    void updateBezierGeometry();
+    void bezierKey(int key);
     void addClassroomObject(Model* model, std::shared_ptr<Texture> texture,
         const glm::vec3& position, float rotation = 0.0f, float scale = 1.0f, ShaderProgram* shader = nullptr);
     void drawLogin();
@@ -136,6 +149,7 @@ private:
     static void scrollCallback(GLFWwindow* window, double xOffset, double yOffset);
     void readPick();
     ClickMode clickMode = ClickMode::Pick;
+    Material dayForestMaterial;
     void updateFireflies(float deltaTime);
 
 public:

@@ -1,3 +1,8 @@
+/**
+ * @author Robin Kantor
+ * @login KAN0310
+ */
+
 #version 330 core
 
 #define MAX_LIGHTS 16
@@ -16,101 +21,86 @@ struct Material
     float shininess;
 };
 
-struct GPULight
+struct Light
 {
-    vec4 position;
-    vec4 diffuse;
-    vec4 specular;
-    vec4 directionType;
-    vec4 attenuation;
-    vec4 cutoff;
+    int type;
+    vec3 position;
+    vec3 direction;
+    vec3 color;
+    float constant;
+    float linear;
+    float quadratic;
+    float innerCutoff;
+    float outerCutoff;
 };
 
-layout(std140) uniform LightBuffer
-{
-    GPULight lightData[MAX_LIGHTS];
-};
+const int DIRECTIONAL_LIGHT = 1;
+const int SPOT_LIGHT = 2;
+
+uniform Light lights[MAX_LIGHTS];
 
 uniform Material material;
 uniform int numberOfLights;
 uniform vec3 cameraPosition;
 uniform int spotFalloff = 2;
 
+float distanceAttenuation(Light light, float distanceToLight)
+{
+    float denominator = light.constant + light.linear * distanceToLight
+        + light.quadratic * distanceToLight * distanceToLight;
+    return clamp(1.0 / denominator, 0.0, 1.0);
+}
+
+float spotIntensity(Light light, vec3 lightDirection)
+{
+    float angleCosine = dot(normalize(light.direction), -lightDirection);
+    if (spotFalloff == 0)
+        return step(light.outerCutoff, angleCosine);
+
+    float edge = clamp((angleCosine - light.outerCutoff)
+        / (light.innerCutoff - light.outerCutoff), 0.0, 1.0);
+    if (spotFalloff == 1)
+        return edge;
+
+    return smoothstep(0.0, 1.0, edge);
+}
+
 void main()
 {
     vec3 normal = normalize(worldNormal);
-    vec3 viewDir = normalize(cameraPosition - worldPosition);
-
+    vec3 viewDirection = normalize(cameraPosition - worldPosition);
     vec3 result = material.ambient * vertexColor;
 
     for (int i = 0; i < numberOfLights; i++)
     {
-        GPULight light = lightData[i];
+        Light light = lights[i];
+        vec3 lightDirection;
+        float attenuation = 1.0;
 
-        vec3 lightDir;
-        float att = 1.0;
-
-        if (int(light.directionType.w) == 1) // Directional
+        if (light.type == DIRECTIONAL_LIGHT)
         {
-            lightDir = normalize(-light.directionType.xyz);
+            lightDirection = normalize(-light.direction);
         }
-        else // Point
+        else
         {
-            vec3 offset = light.position.xyz - worldPosition;
-            float distance = length(offset);
-
-            lightDir = normalize(offset);
-            att = clamp(
-                1.0 / (
-                    light.attenuation.x
-                    + light.attenuation.y * distance
-                    + light.attenuation.z * distance * distance
-                ),
-                0.0, 1.0
-            );
+            vec3 toLight = light.position - worldPosition;
+            lightDirection = normalize(toLight);
+            attenuation = distanceAttenuation(light, length(toLight));
         }
-        if (int(light.directionType.w) == 2) // Spot
+        if (light.type == SPOT_LIGHT)
+            attenuation *= spotIntensity(light, lightDirection);
+
+        float diffuseStrength = max(dot(normal, lightDirection), 0.0);
+        float specularStrength = 0.0;
+        if (diffuseStrength > 0.0)
         {
-            float spot = dot(
-                normalize(light.directionType.xyz),
-                -lightDir
-            );
-
-            float intensity;
-
-            if (spotFalloff == 0)
-            {
-                intensity = step(light.cutoff.y, spot);
-            }
-            else
-            {
-                float t = clamp(
-                    (spot - light.cutoff.y) /
-                    (light.cutoff.x - light.cutoff.y),
-                    0.0, 1.0
-                );
-
-                if (spotFalloff == 1)
-                    intensity = t;
-                else
-                    intensity = smoothstep(0.0, 1.0, t);
-            }
-
-            att *= intensity;
+            vec3 reflectionDirection = reflect(-lightDirection, normal);
+            float reflectionCosine = max(dot(viewDirection, reflectionDirection), 0.0);
+            specularStrength = pow(reflectionCosine, material.shininess);
         }
 
-        float diff = max(dot(normal, lightDir), 0.0);
-
-        float spec = 0.0;
-        if (diff > 0.0)
-        {
-            vec3 reflectDir = reflect(-lightDir, normal);
-            spec = pow(max(dot(viewDir, reflectDir), 0.0), material.shininess);
-        }
-
-        vec3 diffuse = material.diffuse * diff * vertexColor * light.diffuse.rgb * att;
-        vec3 specular = material.specular * spec * light.specular.rgb * att;
-
+        vec3 diffuse = material.diffuse * diffuseStrength * vertexColor * light.color * attenuation;
+        vec3 specular = material.specular * specularStrength * light.color * attenuation;
         result += diffuse + specular;
     }
 

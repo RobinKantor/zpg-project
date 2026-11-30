@@ -21,14 +21,12 @@ void DrawableObject::setTransformation(
     this->transformation = transformation;
 }
 
-void DrawableObject::draw(
-    const Light& light,
-    const std::vector<Light>& lights)
+void DrawableObject::draw(const Light& light)
 {
-    shaderProgram->setLight(light);
+    if (!visible)
+        return;
 
-    if (!lights.empty())
-        shaderProgram->setLights(lights);
+    shaderProgram->setLight(light);
 
     glm::mat4 modelMatrix = glm::mat4(1.0f);
 
@@ -44,8 +42,6 @@ void DrawableObject::draw(
 
     shaderProgram->setUniform("colorMode", colorMode);
     shaderProgram->setUniform("objectColor", color.x, color.y, color.z);
-
-    shaderProgram->use();
 
     shaderProgram->setUniform("material.ambient",
         material.ambient.x, material.ambient.y, material.ambient.z);
@@ -64,7 +60,10 @@ void DrawableObject::draw(
         shaderProgram->setUniform("samplerTexture", 0);
     }
 
-    model->draw();
+    if (instanced)
+        model->drawInstanced();
+    else
+        model->draw();
 }
 
 void DrawableObject::setColor(const glm::vec3& color)

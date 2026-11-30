@@ -5,6 +5,9 @@
 
 #include "Application.h"
 
+#include <glm/gtc/matrix_transform.hpp>
+#include <cstdio>
+
 #include <glm/gtc/constants.hpp>
 #include <random>
 #include <string>
@@ -20,15 +23,13 @@ void Application::createScenes()
     scene7 = new Scene();
 
     createTransformationScene();
-    createForestScene();
-
     createNightForestScene();
-
     createLoginScene();
     createSolarScene();
     createLightingScene();
+    createForestScene();
     createClassroomScene();
-    setScene(2);
+    setScene(1);
 }
 
 void Application::createTransformationScene()
@@ -104,9 +105,77 @@ void Application::createForest(Scene* scene, ShaderProgram* shader)
     }
 }
 
+void Application::addForestVegetation()
+{
+    Light light;
+    light.position = glm::vec3(0.0f, 45.0f, 15.0f);
+    light.linear = 0.0f;
+    light.quadratic = 0.0f;
+    scene6->setLight(light);
+
+    dayForestMaterial.ambient = glm::vec3(0.23f);
+    dayForestMaterial.specular = glm::vec3(0.02f);
+
+    auto ground = std::make_shared<DrawableObject>(groundModel, phongShader);
+    ground->setMaterial(dayForestMaterial);
+    ground->setColor(glm::vec3(0.16f, 0.29f, 0.11f));
+    ground->setTransformation(std::make_shared<Scale>(95.0f, 1.0f, 95.0f));
+    scene6->addObject(ground);
+
+    const int treeCount = 1000;
+    const int grassCount = 10000;
+    std::mt19937 generator(std::random_device{}());
+    std::uniform_real_distribution<float> position(-90.0f, 90.0f);
+    std::uniform_real_distribution<float> rotation(0.0f, glm::two_pi<float>());
+    std::uniform_real_distribution<float> treeScale(0.52f, 0.90f);
+    std::uniform_real_distribution<float> bushScale(0.85f, 1.65f);
+    std::vector<glm::mat4> trees;
+    std::vector<glm::mat4> bushes;
+    trees.reserve(treeCount);
+    bushes.reserve(grassCount);
+
+    while (trees.size() < treeCount)
+    {
+        float x = position(generator);
+        float z = position(generator);
+        if (glm::abs(x) < 12.0f && z > -10.0f && z < 45.0f)
+            continue;
+
+        glm::mat4 matrix = glm::translate(glm::mat4(1.0f), glm::vec3(x, 0.0f, z));
+        matrix = glm::rotate(matrix, rotation(generator), glm::vec3(0.0f, 1.0f, 0.0f));
+        trees.push_back(glm::scale(matrix, glm::vec3(treeScale(generator))));
+    }
+
+    for (int i = 0; i < grassCount; i++)
+    {
+        float x = position(generator);
+        float z = position(generator);
+        glm::mat4 matrix = glm::translate(glm::mat4(1.0f), glm::vec3(x, 0.0f, z));
+        matrix = glm::rotate(matrix, rotation(generator), glm::vec3(0.0f, 1.0f, 0.0f));
+        bushes.push_back(glm::scale(matrix, glm::vec3(bushScale(generator))));
+    }
+
+    treeModel->setInstances(trees);
+    auto forest = std::make_shared<DrawableObject>(treeModel, instancedShader);
+    forest->setColorMode(2);
+    forest->setMaterial(dayForestMaterial);
+    forest->setInstanced(true);
+    scene6->addObject(forest);
+
+    bushModel->setInstances(bushes);
+    auto grass = std::make_shared<DrawableObject>(bushModel, instancedShader);
+    grass->setColor(glm::vec3(0.24f, 0.55f, 0.08f));
+    grass->setMaterial(dayForestMaterial);
+    grass->setInstanced(true);
+    scene6->addObject(grass);
+
+    std::printf("Denni les: %zu stromu a %zu keru.\n", trees.size(), bushes.size());
+}
+
 void Application::createForestScene()
 {
-    createForest(scene2, shader1);
+    addForestVegetation();
+    addBezierFlight();
 
     glm::vec3 positions[] = {
         glm::vec3(-3.0f, 1.7f, 16.0f),
@@ -121,7 +190,7 @@ void Application::createForestScene()
         transformation->addTransformation(std::make_shared<Rotation>(glm::radians(180.0f), glm::vec3(0.0f, 1.0f, 0.0f)));
         transformation->addTransformation(std::make_shared<Scale>(-1.0f, 1.0f, 1.0f));
         object->setTransformation(transformation);
-        scene2->addObject(object);
+        scene6->addObject(object);
     }
 }
 
@@ -182,6 +251,11 @@ void Application::createSolarScene()
     moonTransformation->addTransformation(moonSelfRotation);
     moonTransformation->addTransformation(std::make_shared<Scale>(0.09f, 0.09f, 0.09f));
     moon->setTransformation(moonTransformation);
+    Material moonMaterial;
+    moonMaterial.ambient = glm::vec3(0.1f);
+    moonMaterial.specular = glm::vec3(0.5f);
+    moonMaterial.shininess = 64.0f;
+    moon->setMaterial(moonMaterial);
     scene4->addObject(moon);
 
     auto airplane = std::make_shared<DrawableObject>(airplaneModel, phongShader);
@@ -200,47 +274,33 @@ void Application::createSolarScene()
 
 void Application::createLightingScene()
 {
-    Light directional;
-    directional.type = LightType::Directional;
-    directional.direction = glm::vec3(0.0f, -1.0f, -1.0f);
-    directional.color = glm::vec3(1.0f);
-    scene5->addLight(directional);
+    Light light;
+    light.position = glm::vec3(0.0f, 0.0f, -3.0f);
+    scene5->setLight(light);
 
-    Light point;
-    point.type = LightType::Point;
-    point.position = glm::vec3(3.0f, 0.0f, -3.0f);
-    point.color = glm::vec3(1.0f, 0.0f, 0.0f);
-    scene5->addLight(point);
-
-    Light spot;
-    spot.type = LightType::Spot;
-    spot.position = glm::vec3(0.0f, 3.0f, -3.0f);
-    spot.direction = glm::vec3(0.0f, -1.0f, 0.0f);
-    spot.color = glm::vec3(0.0f, 1.0f, 0.0f);
-    scene5->addLight(spot);
-
+    ShaderProgram* shaders[] = { ambientShader, lambertShader, phongShader, blinnShader };
     glm::vec3 positions[] = {
-        glm::vec3(-1.1f, 0.0f, -3.0f),
-        glm::vec3(0.0f, 1.1f, -3.0f),
-        glm::vec3(1.1f, 0.0f, -3.0f),
-        glm::vec3(0.0f, -1.1f, -3.0f)
+        glm::vec3(-0.9f,  0.75f, -3.0f),
+        glm::vec3( 0.9f,  0.75f, -3.0f),
+        glm::vec3(-0.9f, -0.75f, -3.0f),
+        glm::vec3( 0.9f, -0.75f, -3.0f)
     };
+
+    Material material;
+    material.ambient = glm::vec3(0.1f);
+    material.specular = glm::vec3(0.75f);
 
     for (int i = 0; i < 4; i++)
     {
-        auto sphere = std::make_shared<DrawableObject>(sphereModel, multiPhongShader);
+        auto sphere = std::make_shared<DrawableObject>(sphereModel, shaders[i]);
         auto transformation = std::make_shared<CompositeTransformation>();
         transformation->addTransformation(std::make_shared<Translation>(positions[i].x, positions[i].y, positions[i].z));
         transformation->addTransformation(std::make_shared<Scale>(0.5f, 0.5f, 0.5f));
         sphere->setTransformation(transformation);
         sphere->setColor(glm::vec3(0.385f, 0.647f, 0.812f));
+        sphere->setMaterial(material);
         scene5->addObject(sphere);
     }
-
-    Light flashlight;
-    flashlight.type = LightType::Spot;
-    flashlight.color = glm::vec3(1.0f);
-    scene5->addLight(flashlight);
 }
 
 void Application::addClassroomObject(Model* model, std::shared_ptr<Texture> texture,
@@ -259,18 +319,18 @@ void Application::addClassroomObject(Model* model, std::shared_ptr<Texture> text
 
 void Application::createNightForestScene()
 {
-    createForest(scene6, multiPhongShader);
+    createForest(scene2, multiPhongShader);
 
     Light moonlight;
     moonlight.type = LightType::Directional;
     moonlight.direction = glm::vec3(-0.5f, -1.0f, -0.3f);
     moonlight.color = glm::vec3(0.1f, 0.1f, 0.1f);
-    scene6->addLight(moonlight);
+    scene2->addLight(moonlight);
 
     Light flashlight;
     flashlight.type = LightType::Spot;
     flashlight.color = glm::vec3(1.0f);
-    scene6->addLight(flashlight);
+    scene2->addLight(flashlight);
 
     std::mt19937 generator(std::random_device{}());
     std::uniform_real_distribution<float> randomX(-8.0f, 8.0f);
@@ -288,7 +348,7 @@ void Application::createNightForestScene()
         light.color = glm::vec3(3.0f, 4.0f, 0.7f);
         light.linear = 0.7f;
         light.quadratic = 1.8f;
-        scene6->addLight(light);
+        scene2->addLight(light);
 
         auto translation = std::make_shared<Translation>(
             light.position.x, light.position.y, light.position.z
@@ -305,7 +365,7 @@ void Application::createNightForestScene()
             std::make_shared<DrawableObject>(sphereModel, ambientShader);
         object->setTransformation(transformation);
         object->setColor(glm::vec3(0.8f, 1.0f, 0.2f));
-        scene6->addObject(object);
+        scene2->addObject(object);
 
         fireflies.push_back({
             i + 2, light.position, light.position, translation
@@ -370,7 +430,7 @@ void Application::updateFireflies(float deltaTime)
         float step = glm::min(0.6f * deltaTime, distance);
         firefly.position += (offset / distance) * step;
 
-        scene6->getLight(firefly.lightIndex).position =
+        scene2->getLight(firefly.lightIndex).position =
             firefly.position;
 
         firefly.translation->setTranslation(
