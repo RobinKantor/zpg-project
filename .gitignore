@@ -4,7 +4,7 @@ obj/
 x64/
 zpg_projekt/
 zpg-project/
-glad/
+/glad/
 glfw-3.5.1.bin.WIN64/
 *.vcxproj.user
 *.suo
